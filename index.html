@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IC电流计算工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        @keyframes gradient {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.5);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .ic-selector {
+            margin-bottom: 30px;
+        }
+        .ic-selector label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #555;
+        }
+        .ic-selector select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 200px;
+            box-sizing: border-box;
+            resize: horizontal;
+        }
+        .formula-group {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: rgba(249, 249, 249, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        .formula-group h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 18px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 150px;
+            box-sizing: border-box;
+            resize: horizontal;
+            width: auto;
+            max-width: 100%;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: rgba(232, 244, 248, 0.5);
+            border-radius: 4px;
+            border-left: 4px solid #2196F3;
+            min-width: 200px;
+            backdrop-filter: blur(5px);
+        }
+        .result label {
+            font-weight: bold;
+            color: #333;
+        }
+        .result span {
+            margin-left: 10px;
+            font-size: 18px;
+            color: #2196F3;
+        }
+        .button-group {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .button-group button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        .button-group button:hover {
+            background-color: #45a049;
+        }
+        .button-group button:active {
+            background-color: #3e8e41;
+        }
+        .formula-display {
+            display: none;
+        }
+        .clear-button {
+            background-color: #f44336 !important;
+        }
+        .clear-button:hover {
+            background-color: #d32f2f !important;
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                padding: 20px;
+            }
+            .formula-group {
+                padding: 15px;
+            }
+            .input-group input {
+                font-size: 14px;
+                padding: 8px;
+                min-width: 120px;
+                width: auto;
+            }
+            .button-group button {
+                font-size: 14px;
+                padding: 8px 16px;
+                margin: 0 5px;
+            }
+            .result {
+                min-width: 150px;
+            }
+        }
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 20px;
+                margin-bottom: 20px;
+            }
+            .formula-group h2 {
+                font-size: 16px;
+                margin-bottom: 15px;
+            }
+            .button-group {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+            .button-group button {
+                margin: 5px 0;
+                width: 100%;
+                max-width: 200px;
+            }
+            .input-group input {
+                min-width: 100px;
+                width: auto;
+            }
+            .result {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>IC电流计算工具</h1>
+        
+        <div class="button-group" style="margin-bottom: 20px;">
+            <button onclick="exportTool()">导出</button>
+        </div>
+        
+        <div class="ic-selector">
+            <label for="ic-model">选择IC型号：</label>
+            <select id="ic-model" onchange="updateFormulas()">
+                <option value="">-- 请选择IC型号 --</option>
+                <!-- IC型号将通过JavaScript动态添加 -->
+            </select>
+        </div>
+        
+        <!-- 求电流值公式 -->
+        <div class="formula-group">
+            <h2>1. 求电流值</h2>
+            <div class="formula-display" id="iout-formula">公式：IOUT = Igain × (1000 / REXT)</div>
+            <div class="input-group">
+                <label for="igain">Igain 电流增益：</label>
+                <input type="number" id="igain" step="0.01" placeholder="输入电流增益">
+            </div>
+            <div class="input-group">
+                <label for="rext">REXT (Ω) 电阻值：</label>
+                <input type="number" id="rext" step="0.1" placeholder="输入电阻值">
+            </div>
+            <div class="result">
+                <label>IOUT (mA)：</label>
+                <span id="iout-result">0</span>
+            </div>
+            <div class="button-group">
+                <button onclick="calculateIout()">计算</button>
+                <button class="clear-button" onclick="clearIout()">清空</button>
+            </div>
+        </div>
+        
+        <!-- 求最小电阻值公式 -->
+        <div class="formula-group">
+            <h2>2. 求最小电阻值</h2>
+            <div class="formula-display" id="min-resistance-formula">公式：最小电阻值 = Igain × (1000 / IOUT)</div>
+            <div class="input-group">
+                <label for="igain-f">Igain 电流增益：</label>
+                <input type="number" id="igain-f" step="0.01" placeholder="输入电流增益">
+            </div>
+            <div class="input-group">
+                <label for="g-value">IOUT(mA)管脚电流：</label>
+                <input type="number" id="g-value" step="0.1" placeholder="输入IOUT(mA)管脚电流">
+            </div>
+            <div class="result">
+                <label>REXT(Ω)电阻值：</label>
+                <span id="min-resistance-result">0</span>
+            </div>
+            <div class="button-group">
+                <button onclick="calculateMinResistance()">计算</button>
+                <button class="clear-button" onclick="clearMinResistance()">清空</button>
+            </div>
+        </div>
+        
+        <!-- 求电流增益公式 -->
+        <div class="formula-group">
+            <h2>3. 求电流增益</h2>
+            <div class="formula-display" id="igain-formula">公式：Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流</div>
+            <div class="input-group">
+                <label for="j-value">REXT(Ω)电阻值：</label>
+                <input type="number" id="j-value" step="0.1" placeholder="输入REXT(Ω)电阻值">
+            </div>
+            <div class="input-group">
+                <label for="k-value">IOUT(mA)管脚电流：</label>
+                <input type="number" id="k-value" step="0.1" placeholder="输入IOUT(mA)管脚电流">
+            </div>
+            <div class="result">
+                <label>Igain 电流增益：</label>
+                <span id="igain-result">0</span>
+            </div>
+            <div class="button-group">
+                <button onclick="calculateIgain()">计算</button>
+                <button class="clear-button" onclick="clearIgain()">清空</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // IC型号数据
+        const icModels = [
+            {
+                id: 'ic1',
+                name: 'MBI5251',
+                formulas: {
+                    iout: '0.61 / rext * igain * 24 * 1000',
+                    minResistance: '0.61 * igainF * 24 * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 14.64 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 0.61 / REXT × Igain × 24 × 1000',
+                    minResistance: '最小电阻值 = 0.61 × Igain × 24 × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 14.64 / 1000'
+                }
+            },
+            {
+                id: 'ic2',
+                name: 'MBI5264',
+                formulas: {
+                    iout: '0.3 / rext * igain * 24 * 1000',
+                    minResistance: '0.3 * igainF * 24 * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 7.2 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 0.3 / REXT × Igain × 24 × 1000',
+                    minResistance: '最小电阻值 = 0.3 × Igain × 24 × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 7.2 / 1000'
+                }
+            },
+            {
+                id: 'ic3',
+                name: 'MBI5268',
+                formulas: {
+                    iout: '0.6 / rext * igain * igain * 24 * 1000',
+                    minResistance: '0.6 * igainF * igainF * 24 * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 0.6 / 1000 / 24'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 0.6 / REXT × Igain × Igain × 24 × 1000',
+                    minResistance: '最小电阻值 = 0.6 × Igain × 24 × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 14.4 / 1000'
+                }
+            },
+            {
+                id: 'ic4',
+                name: 'MBI5754',
+                formulas: {
+                    iout: '0.9 / rext * igain * 24 * 1000',
+                    minResistance: '0.9 * igainF * 24 * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 21.6 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 0.9 / REXT × Igain × 24 × 1000',
+                    minResistance: '最小电阻值 = 0.9 × Igain × 24 × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 21.6 / 1000'
+                }
+            },
+            {
+                id: 'ic5',
+                name: 'MBI5124',
+                formulas: {
+                    iout: '1.23 / 1/rext * igain * 15 * 1000',
+                    minResistance: '1.23/ gValue * 15 * 1000',
+                    igainCalc: 'jValue * kValue / 14.64 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 0.61 / REXT × Igain × 24 × 1000',
+                    minResistance: '最小电阻值 = 0.61 × Igain × 24 × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 14.64 / 1000'
+                }
+            },
+            {
+                id: 'ic6',
+                name: 'JXI5123GP',
+                formulas: {
+                    iout: '1.23 / 1/rext * igain * 15 * 1000',
+                    minResistance: '1.23/ * igainF * 15 * 1000',
+                    igainCalc: 'jValue * kValue / 14.64 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 0.61 / REXT × Igain × 24 × 1000',
+                    minResistance: '最小电阻值 = 0.61 × Igain × 24 × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 14.64 / 1000'
+                }
+            },
+            {
+                id: 'ic7',
+                name: 'ICND2153',
+                formulas: {
+                    iout: '9.23 / rext * igain * 1000',
+                    minResistance: '9.23 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 9.23 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 9.23 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 9.23 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 9.23 / 1000'
+                }
+            },
+            {
+                id: 'ic8',
+                name: 'ICND2153 S',
+                formulas: {
+                    iout: '9.23 / rext * igain * 1000',
+                    minResistance: '9.23 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 9.23 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 9.23 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 9.23 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 9.23 / 1000'
+                }
+            },
+            {
+                id: 'ic9',
+                name: 'ICND2152',
+                formulas: {
+                    iout: '9.23 / rext * igain * 1000',
+                    minResistance: '9.23 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 9.23 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 9.23 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 9.23 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 9.23 / 1000'
+                }
+            },
+            {
+                id: 'ic10',
+                name: 'ICND2065',
+                formulas: {
+                    iout: '18 / rext * igain * 1000',
+                    minResistance: '18 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 18 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 18 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 18 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 18 / 1000'
+                }
+            },
+            {
+                id: 'ic11',
+                name: 'ICND1065',
+                formulas: {
+                    iout: '18 / rext * igain * 1000',
+                    minResistance: '18 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 18 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 18 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 18 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 18 / 1000'
+                }
+            },
+            {
+                id: 'ic12',
+                name: 'ICND2069',
+                formulas: {
+                    iout: '12 / rext * igain * 1000',
+                    minResistance: '12 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 12 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 12 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 12 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 12 / 1000'
+                }
+            },
+            {
+                id: 'ic13',
+                name: 'ICND2169',
+                formulas: {
+                    iout: '12 / rext * igain * 1000',
+                    minResistance: '12 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 12 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 12 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 12 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 12 / 1000'
+                }
+            },
+            {
+                id: 'ic14',
+                name: 'ICND2055',
+                formulas: {
+                    iout: '18 / rext * igain * 1000',
+                    minResistance: '18 * igainF * 1000 / gValue',
+                    igainCalc: 'jValue * kValue / 18 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 18 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 18 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 18 / 1000'
+                }
+            },
+            {
+                id: 'ic15',
+                name: 'DP3265S',
+                formulas: {
+                    iout: 'igain * 18 / rext * 1000',
+                    minResistance: 'igainF * 18 / gValue * 1000',
+                    igainCalc: 'kValue * jValue / 18 / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 18 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 18 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 18 / 1000'
+                }
+            },
+            {
+                id: 'ic16',
+                name: 'FM6565B',
+                formulas: {
+                    iout: '(igain * 1.56 / 1.33 - 0.67 * 1.56 / 1.33 +0.76) / rext * 12 * 1000',
+                    minResistance: '(igainF * 1.56 / 1.33 - 0.67 * 1.56 / 1.33 +0.76) / gValue * 12 * 1000 ',
+                    igainCalc: '(kValue * jValue / 12 * 1.33 / 1.56 -0.76 * 1.33 / 1.56 + 0.67) / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 9.23 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 9.23 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 9.23 / 1000'
+                }
+            },
+            {
+                id: 'ic17',
+                name: 'FM6363B',
+                formulas: {
+                    iout: '(igain*1.4/1.5-0.5*1.4/1.5+0.47) / rext * 10 * 1000',
+                    minResistance: '(igainF*1.4/1.5-0.5*1.4/1.5+0.47) / gValue * 10 * 1000',
+                    igainCalc: '(kValue*jValue/140*15-4.7/140*15+0.5)/ 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 9.23 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 9.23 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 9.23 / 1000'
+                }
+            },
+            {
+                id: 'ic18',
+                name: 'SUM2035',
+                formulas: {
+                    iout: '18.3 * igain / rext * 1000',
+                    minResistance: '18.3 * igainF / gValue * 1000',
+                    igainCalc: 'kValue / 18.3 * jValue / 1000'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 18.3 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 18.3 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 18.3 / 1000'
+                }
+            },
+            {
+                id: 'ic19',
+                name: 'SUM2017T',
+                formulas: {
+                    iout: '18.3 / rext * 1000',
+                    minResistance: 'gValue / 18.3 * 1000',
+                    igainCalc: 'jValue * kValue / 9.23 / 1000 * 0'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 18.3 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 18.3 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 18.3 / 1000'
+                }
+            },
+            {
+                id: 'ic20',
+                name: 'CDF325',
+                formulas: {
+                    iout: '218 / rext * ( 17 + 63 * igain)',
+                    minResistance: '218 * ( 17 + 63 * igainF)/ gValue',
+                    igainCalc: '( kValue * jValue / 218 - 17) / 63'
+                },
+                formulaDisplay: {
+                    iout: 'IOUT = 9.23 / REXT × Igain × 1000',
+                    minResistance: '最小电阻值 = 9.23 × Igain × 1000 / IOUT',
+                    igainCalc: 'Igain = REXT(Ω)电阻值 × IOUT(mA)管脚电流 / 9.23 / 1000'
+                }
+            }
+        ];
+        
+        // 初始化IC选择器
+        function initICSelector() {
+            const select = document.getElementById('ic-model');
+            icModels.forEach(ic => {
+                const option = document.createElement('option');
+                option.value = ic.id;
+                option.textContent = ic.name;
+                select.appendChild(option);
+            });
+        }
+        
+        // 更新公式
+        function updateFormulas() {
+            const selectedICId = document.getElementById('ic-model').value;
+            if (selectedICId) {
+                const selectedIC = icModels.find(ic => ic.id === selectedICId);
+                if (selectedIC) {
+                    // 更新公式显示
+                    document.getElementById('iout-formula').textContent = `公式：${selectedIC.formulaDisplay.iout}`;
+                    document.getElementById('min-resistance-formula').textContent = `公式：${selectedIC.formulaDisplay.minResistance}`;
+                    document.getElementById('igain-formula').textContent = `公式：${selectedIC.formulaDisplay.igainCalc}`;
+                }
+            }
+        }
+        
+        // 计算电流值
+        function calculateIout() {
+            const selectedICId = document.getElementById('ic-model').value;
+            if (!selectedICId) {
+                alert('请先选择IC型号');
+                return;
+            }
+            
+            const igain = (parseFloat(document.getElementById('igain').value) || 0) / 100;
+            const rext = parseFloat(document.getElementById('rext').value) || 0;
+            
+            if (rext === 0) {
+                alert('电阻值不能为0');
+                return;
+            }
+            
+            const selectedIC = icModels.find(ic => ic.id === selectedICId);
+            const formula = selectedIC.formulas.iout;
+            
+            // 替换变量并计算
+            let result;
+            try {
+                result = eval(formula.replace(/igain/g, igain).replace(/rext/g, rext));
+            } catch (e) {
+                console.error('计算错误:', e);
+                alert('计算过程中发生错误，请检查输入值');
+                return;
+            }
+            document.getElementById('iout-result').textContent = result.toFixed(2);
+        }
+        
+        // 为Igain输入框添加百分比显示功能
+        function setupIgainInputs() {
+            // 第一个Igain输入框
+            const igainInput = document.getElementById('igain');
+            igainInput.addEventListener('input', function() {
+                let value = parseFloat(this.value) || 0;
+                this.value = value;
+            });
+            
+            // 第二个Igain输入框
+            const igainFInput = document.getElementById('igain-f');
+            igainFInput.addEventListener('input', function() {
+                let value = parseFloat(this.value) || 0;
+                this.value = value;
+            });
+        }
+        
+        // 计算最小电阻值
+        function calculateMinResistance() {
+            const selectedICId = document.getElementById('ic-model').value;
+            if (!selectedICId) {
+                alert('请先选择IC型号');
+                return;
+            }
+            
+            const igainF = (parseFloat(document.getElementById('igain-f').value) || 0) / 100;
+            const gValue = parseFloat(document.getElementById('g-value').value) || 0;
+            
+            if (gValue === 0) {
+                alert('IOUT(mA)管脚电流不能为0');
+                return;
+            }
+            
+            const selectedIC = icModels.find(ic => ic.id === selectedICId);
+            const formula = selectedIC.formulas.minResistance;
+            
+            // 替换变量并计算
+            let result;
+            try {
+                result = eval(formula.replace(/igainF/g, igainF).replace(/gValue/g, gValue));
+            } catch (e) {
+                console.error('计算错误:', e);
+                alert('计算过程中发生错误，请检查输入值');
+                return;
+            }
+            document.getElementById('min-resistance-result').textContent = result.toFixed(2);
+        }
+        
+        // 计算电流增益
+        function calculateIgain() {
+            const selectedICId = document.getElementById('ic-model').value;
+            if (!selectedICId) {
+                alert('请先选择IC型号');
+                return;
+            }
+            
+            const jValue = parseFloat(document.getElementById('j-value').value) || 0;
+            const kValue = parseFloat(document.getElementById('k-value').value) || 0;
+            
+            const selectedIC = icModels.find(ic => ic.id === selectedICId);
+            const formula = selectedIC.formulas.igainCalc;
+            
+            // 替换变量并计算
+            let result;
+            try {
+                result = eval(formula.replace(/jValue/g, jValue).replace(/kValue/g, kValue));
+            } catch (e) {
+                console.error('计算错误:', e);
+                alert('计算过程中发生错误，请检查输入值');
+                return;
+            }
+            document.getElementById('igain-result').textContent = (result * 100).toFixed(2) + '%';
+        }
+        
+        // 清空电流值输入
+        function clearIout() {
+            document.getElementById('igain').value = '';
+            document.getElementById('rext').value = '';
+            document.getElementById('iout-result').textContent = '0';
+        }
+        
+        // 清空最小电阻值输入
+        function clearMinResistance() {
+            document.getElementById('igain-f').value = '';
+            document.getElementById('g-value').value = '';
+            document.getElementById('min-resistance-result').textContent = '0';
+        }
+        
+        // 清空电流增益输入
+        function clearIgain() {
+            document.getElementById('j-value').value = '';
+            document.getElementById('k-value').value = '';
+            document.getElementById('igain-result').textContent = '0';
+        }
+        
+        // 导出功能
+        function exportTool() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'IC电流计算工具.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // 页面加载完成后初始化
+        window.onload = function() {
+            try {
+                initICSelector();
+                setupIgainInputs();
+                console.log('IC选择器初始化成功');
+            } catch (error) {
+                console.error('IC选择器初始化失败:', error);
+            }
+        };
+    </script>
+</body>
+</html>
